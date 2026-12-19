@@ -190,7 +190,7 @@ Confusion matrix:
 
 The unusually high Random Forest performance is **dataset-specific** and should not be interpreted as guaranteed real-world placement accuracy.
 
-A model with near-perfect performance on a particular dataset requires additional investigation into the dataset's construction, feature-target relationships, and possible hidden patterns before making real-world claims.
+A model with near-perfect performance on a particular dataset requires additional investigation into the dataset's construction, feature-target relationships, and possible hidden patterns before making real-world claims. In an independent re-evaluation, training accuracy was 1.0000 and 5-fold stratified cross-validation ROC-AUC was 1.0000 (standard deviation 0.0000), with no duplicate feature rows and no train/test row overlap. This indicates unusually strong feature-target separability that may reflect synthetic or rule-derived target construction, but the exact cause is unconfirmed.
 
 The project therefore presents these results as experimental model evaluation rather than as a guarantee of actual placement outcomes.
 
@@ -223,6 +223,15 @@ Dataset characteristics used in this project:
 * Placement target: Yes / No
 * Academic and skill-related student attributes
 * 8 clean predictive features used by the final model
+
+### Dataset provenance and target generation
+
+The placement dataset contains 10,000 rows. Its original source and the rule used to construct
+the `Placement` target could not be established from the files inspected in this repository
+(README, notebook, dashboard, and raw data). The dataset is treated as an external input.
+Reported metrics are results on the evaluated dataset and split and should not be presented as
+proof of real-world placement predictability.
+
 * Placement distribution:
 
 ```text
@@ -360,6 +369,12 @@ Then activate the environment again.
 python -m pip install -r requirements.txt
 ```
 
+## Training and CI
+
+Run `python src/train.py` to rebuild the four saved model/preprocessor artifacts and write cross-validation results and a placement separability audit to `models/metrics.json`. The academic feature and target files have no shared student identifier: training creates and asserts matching row-order `row_id` values, but this cannot prove that the rows represent the same students. The placement audit checks perfect single-feature rules, duplicate/conflicting feature rows, and shallow-tree cross-validation; it does not establish dataset provenance or real-world validity.
+
+The GitHub Actions workflow runs training and tests on Python 3.11 for manual dispatch or pushes to `main`. After successful training, it uploads `models/`, including `metrics.json`, as a downloadable workflow artifact.
+
 ---
 
 # ▶️ Run the Dashboard
@@ -381,10 +396,10 @@ Pytest is included in the development environment.
 Run:
 
 ```powershell
-python -m pytest
+pytest -q
 ```
 
-The current project does not yet contain automated test cases, so pytest currently reports that no tests are collected.
+The project includes automated tests under `tests/`.
 
 ---
 
@@ -460,6 +475,45 @@ Observed relationships in the data should not automatically be interpreted as ca
 ### 6. High placement-model performance
 
 The near-perfect Random Forest placement result should be investigated further before any real-world deployment or decision-making use.
+
+---
+
+# 📊 Dataset Limitations and Model Reliability
+
+This section distinguishes between **reproducible metrics** and **demonstrated real-world predictive validity**.
+
+## Placement model
+
+* The placement dataset contains **10,000 rows** with a `Placement` target (`No`/`Yes`, 8,341 / 1,659).
+* The dataset's original source and the rule used to construct the `Placement` target could not be
+  established from the files inspected in this repository. It is treated as an external input.
+* Reported Random Forest results (Accuracy 0.9995, Precision 1.0000, Recall 0.9970, F1 0.9985,
+  ROC-AUC 1.0000) are **reproducible on the evaluated dataset and split** and were independently
+  re-verified, but they are **not evidence of real-world placement predictability**.
+* Near-perfect training accuracy (1.0000), 5-fold cross-validation ROC-AUC (1.0000, std 0.0000),
+  and holdout performance indicate unusually strong feature-target separability. This may reflect
+  synthetic or rule-derived target construction, but the exact cause is unconfirmed.
+* No duplicate feature rows and no train/test row overlap were found, so the result is not explained
+  by simple data duplication. The strong separability comes from combined signals in
+  `Communication Skills`, `IQ`, `Projects Completed`, `CGPA`, and `Previous Semester Result`.
+* Real-world generalization has **not** been established. Predictions are educational demonstrations,
+  not reliable placement guarantees.
+
+## Academic performance model
+
+* The performance model reports R² ≈ 0.1865 on the evaluated test set, indicating limited
+  predictive signal from the available features. This is a reproducible metric, but it does not
+  imply strong real-world academic-score prediction.
+* The feature dataset (`student_performance.csv`) and target dataset
+  (`student_performance_targets.csv`) are combined by row position. Neither file contains a
+  shared student ID or key, so their row correspondence cannot be independently verified from
+  this repository; it is assumed, not established.
+
+## General principle
+
+Reproducible metrics show that a pipeline behaves consistently on a given dataset and split.
+They do not, by themselves, demonstrate that a model will generalize to new, real-world populations.
+Dataset provenance, target construction, and external validation are required for that claim.
 
 ---
 
